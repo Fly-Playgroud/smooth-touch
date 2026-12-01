@@ -1,3 +1,4 @@
+// 本文件已被 Smooth Touch 修改。
 import AppKit
 import CoreGraphics
 
@@ -92,20 +93,20 @@ enum GestureAction: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .none: return "Do nothing"
-        case .lookUp: return "Quick Look / Look Up"
-        case .middleClick: return "Middle click"
-        case .missionControl: return "Mission Control"
-        case .appExpose: return "App windows"
-        case .showDesktop: return "Show Desktop"
-        case .spotlight: return "Spotlight"
-        case .screenshot: return "Screenshot toolbar"
+        case .none: return String(localized: "Do nothing")
+        case .lookUp: return String(localized: "Quick Look / Look Up")
+        case .middleClick: return String(localized: "Middle click")
+        case .missionControl: return String(localized: "Mission Control")
+        case .appExpose: return String(localized: "App windows")
+        case .showDesktop: return String(localized: "Show Desktop")
+        case .spotlight: return String(localized: "Spotlight")
+        case .screenshot: return String(localized: "Screenshot toolbar")
         }
     }
     var detail: String {
         switch self {
-        case .lookUp: return "Like a Force Click: Quick Look in Finder, Look Up elsewhere."
-        case .middleClick: return "Opens links in a new tab, closes tabs."
+        case .lookUp: return String(localized: "Like a Force Click: Quick Look in Finder, Look Up elsewhere.")
+        case .middleClick: return String(localized: "Opens links in a new tab, closes tabs.")
         default: return ""
         }
     }
@@ -131,17 +132,17 @@ enum KeyActionKind: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .screenshotArea: return "Screenshot: selection"
-        case .screenshotFull: return "Screenshot: full screen"
-        case .screenshotToolbar: return "Screenshot toolbar"
-        case .spotlight: return "Spotlight"
-        case .siri: return "Siri"
-        case .missionControl: return "Mission Control"
-        case .lockScreen: return "Lock screen"
-        case .openApp: return "Open app…"
-        case .runShortcut: return "Run Shortcut…"
-        case .typeText: return "Type text (macro)…"
-        case .keystroke: return "Send key combination…"
+        case .screenshotArea: return String(localized: "Screenshot: selection")
+        case .screenshotFull: return String(localized: "Screenshot: full screen")
+        case .screenshotToolbar: return String(localized: "Screenshot toolbar")
+        case .spotlight: return String(localized: "Spotlight")
+        case .siri: return String(localized: "Siri")
+        case .missionControl: return String(localized: "Mission Control")
+        case .lockScreen: return String(localized: "Lock screen")
+        case .openApp: return String(localized: "Open app…")
+        case .runShortcut: return String(localized: "Run Shortcut…")
+        case .typeText: return String(localized: "Type text (macro)…")
+        case .keystroke: return String(localized: "Send key combination…")
         }
     }
     var needsParam: Bool { [.openApp, .runShortcut, .typeText].contains(self) }
@@ -189,21 +190,30 @@ enum KeyNames {
         return s
     }
     static func combo(_ code: Int, _ mods: UInt64) -> String {
-        code < 0 ? "Record…" : modifiers(mods) + name(code)
+        code < 0 ? String(localized: "Record…") : modifiers(mods) + name(code)
     }
+    /// 键码 → 显示名。界面语言只在启动时确定，所以本地化名称只需计算一次。
+    private static let table: [Int: String] = [
+        122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8",
+        101: "F9", 109: "F10", 103: "F11", 111: "F12", 107: "F14", 113: "F15",
+        106: "F16", 64: "F17", 79: "F18", 80: "F19", 90: "F20",
+        105: String(localized: "F13 (PrtSc)"),
+        36: String(localized: "Return"),
+        49: String(localized: "Space"),
+        51: String(localized: "Delete"),
+        117: String(localized: "Fwd Delete"),
+        116: String(localized: "Page Up"),
+        121: String(localized: "Page Down"),
+        114: String(localized: "Help/Insert"),
+        110: String(localized: "Menu"),
+        48: "Tab", 53: "Esc", 115: "Home", 119: "End",
+        123: "←", 124: "→", 125: "↓", 126: "↑",
+        0: "A", 11: "B", 8: "C", 2: "D", 14: "E", 3: "F", 5: "G", 4: "H", 34: "I", 38: "J", 40: "K",
+        37: "L", 46: "M", 45: "N", 31: "O", 35: "P", 12: "Q", 15: "R", 1: "S", 17: "T", 32: "U",
+        9: "V", 13: "W", 7: "X", 16: "Y", 6: "Z",
+        29: "0", 18: "1", 19: "2", 20: "3", 21: "4", 23: "5", 22: "6", 26: "7", 28: "8", 25: "9",
+    ]
     static func name(_ code: Int) -> String {
-        let table: [Int: String] = [
-            122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8",
-            101: "F9", 109: "F10", 103: "F11", 111: "F12", 105: "F13 (PrtSc)", 107: "F14", 113: "F15",
-            106: "F16", 64: "F17", 79: "F18", 80: "F19", 90: "F20",
-            36: "Return", 48: "Tab", 49: "Space", 51: "Delete", 53: "Esc", 117: "Fwd Delete",
-            115: "Home", 119: "End", 116: "Page Up", 121: "Page Down", 114: "Help/Insert",
-            123: "←", 124: "→", 125: "↓", 126: "↑", 110: "Menu",
-            0: "A", 11: "B", 8: "C", 2: "D", 14: "E", 3: "F", 5: "G", 4: "H", 34: "I", 38: "J", 40: "K",
-            37: "L", 46: "M", 45: "N", 31: "O", 35: "P", 12: "Q", 15: "R", 1: "S", 17: "T", 32: "U",
-            9: "V", 13: "W", 7: "X", 16: "Y", 6: "Z",
-            29: "0", 18: "1", 19: "2", 20: "3", 21: "4", 23: "5", 22: "6", 26: "7", 28: "8", 25: "9",
-        ]
-        return table[code] ?? "Key \(code)"
+        return table[code] ?? String(format: String(localized: "Key %lld"), code)
     }
 }

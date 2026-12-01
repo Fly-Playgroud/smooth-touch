@@ -9,7 +9,7 @@ struct MenuPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Smooth Touch").font(.headline)
+                Text(verbatim: "Smooth Touch").font(.headline)
                 Spacer()
                 Toggle("", isOn: $s.enabled).toggleStyle(.switch).labelsHidden()
             }
@@ -21,7 +21,7 @@ struct MenuPanel: View {
                 }
             }
             if s.devices <= 0 {
-                Text(s.devices < 0 ? "Couldn't load the multitouch framework." : "No trackpad found.")
+                Text(s.devices < 0 ? String(localized: "Couldn't load the multitouch framework.") : String(localized: "No trackpad found."))
                     .font(.caption).foregroundColor(.red)
             }
 
@@ -52,13 +52,16 @@ struct MenuPanel: View {
 }
 
 /// Slider with a title and a live value, used everywhere.
+///
+/// `title` 和 `help` 用 `LocalizedStringKey`，调用方传字面量即可自动本地化；
+/// `format` 是 `String(format:)` 的格式串，含需要翻译的文字时由调用方先用 `String(localized:)` 本地化。
 struct ValueSlider: View {
-    var title: String
+    var title: LocalizedStringKey
     @Binding var value: Double
     var range: ClosedRange<Double>
     var step: Double
     var format: String
-    var help: String? = nil
+    var help: LocalizedStringKey? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {

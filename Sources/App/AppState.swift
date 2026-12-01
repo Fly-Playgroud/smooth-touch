@@ -9,10 +9,10 @@ enum CurvePreset: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .linux: return "Linux (libinput)"
-        case .mac: return "macOS-like"
-        case .linear: return "Linear"
-        case .custom: return "Custom"
+        case .linux: return String(localized: "Linux (libinput)")
+        case .mac: return String(localized: "macOS-like")
+        case .linear: return String(localized: "Linear")
+        case .custom: return String(localized: "Custom")
         }
     }
     // speed is kept separately; these set the curve shape
@@ -69,6 +69,8 @@ final class AppState: ObservableObject {
     @Published var devices: Int32 = 0
     @Published var launchAtLogin = false
     @Published var brightnessAvailable = false
+    /// 已保存的界面语言偏好；与当前界面语言可能不同（改动后需重启才生效）。
+    @Published private(set) var language = AppLanguage.loadSaved()
 
     let tap = EventTap()
     let brightness = BrightnessController()
@@ -209,6 +211,41 @@ final class AppState: ObservableObject {
     }
 
     func resetPointerDefaults() { speed = 1.0; apply(preset: .linux) }
+
+    /// 保存新的界面语言偏好，重启后生效。
+    ///
+    /// - Parameter newValue: 选择的语言。
+    /// - Returns: 偏好确实发生变化时返回 true，调用方据此提示重启。
+    /// - Side effects: 修改本 App 偏好域中的 `AppleLanguages`。
+    func setLanguage(_ newValue: AppLanguage) -> Bool {
+        guard newValue != language else { return false }
+        newValue.save()
+        language = newValue
+        return true
+    }
+
+    /// 重新启动本 App，让新的语言偏好生效。
+    ///
+    /// 由一个 shell 子进程等待当前进程退出（最多 10 秒）后再重新打开 App：
+    /// 当前实例还在运行时 `open` 只会激活它；也不能用 `createsNewApplicationInstance`
+    /// 同时拉起第二个实例，否则两个实例会同时持有 event tap 和触控引擎。
+    /// App 路径和 PID 以位置参数传入，不拼接进脚本，避免路径中的特殊字符被 shell 解释。
+    ///
+    /// - Throws: 子进程启动失败时抛出，此时 App 不会退出。
+    /// - Side effects: 启动 `/bin/sh` 子进程并终止当前 App。
+    func relaunch() throws {
+        let script = "i=0; while kill -0 \"$1\" 2>/dev/null && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done; /usr/bin/open \"$0\""
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/sh")
+        task.arguments = ["-c", script, Bundle.main.bundlePath, String(ProcessInfo.processInfo.processIdentifier)]
+        do {
+            try task.run()
+        } catch {
+            NSLog("SmoothTouch: relaunch failed: \(error)")
+            throw error
+        }
+        NSApp.terminate(nil)
+    }
 
     // MARK: persistence
 

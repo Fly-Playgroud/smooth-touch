@@ -1,3 +1,4 @@
+// 本文件已被 Smooth Touch 修改。
 import SwiftUI
 
 // Small illustrations used in Settings. Drawn with SwiftUI shapes so they follow
@@ -14,7 +15,7 @@ struct TrackpadSurface: View {
 
 struct FingerDot: View {
     var color: Color = .accentColor
-    var label: String? = nil
+    var label: LocalizedStringKey? = nil
     var body: some View {
         VStack(spacing: 4) {
             Circle()
@@ -73,10 +74,10 @@ struct CurveGraph: View {
                 // axes labels
                 Text("finger speed →").font(.caption2).foregroundStyle(.secondary)
                     .position(x: left + pw - 40, y: h - 8)
-                Text("0").font(.caption2).foregroundStyle(.secondary).position(x: left, y: h - 8)
-                Text("\(Int(maxV)) mm/s").font(.caption2).foregroundStyle(.secondary).position(x: left + pw * 0.55, y: h - 8)
-                Text(String(format: "%.1f×", maxF)).font(.caption2).foregroundStyle(.secondary).position(x: 16, y: 12)
-                Text("1×").font(.caption2).foregroundStyle(.secondary).position(x: 16, y: pt(0, 1).y)
+                Text(verbatim: "0").font(.caption2).foregroundStyle(.secondary).position(x: left, y: h - 8)
+                Text(verbatim: "\(Int(maxV)) mm/s").font(.caption2).foregroundStyle(.secondary).position(x: left + pw * 0.55, y: h - 8)
+                Text(verbatim: String(format: "%.1f×", maxF)).font(.caption2).foregroundStyle(.secondary).position(x: 16, y: 12)
+                Text(verbatim: "1×").font(.caption2).foregroundStyle(.secondary).position(x: 16, y: pt(0, 1).y)
                 if config.precZone > 0 {
                     Text("precision").font(.caption2.weight(.medium)).foregroundStyle(.green)
                         .position(x: min(left + CGFloat(Double(config.precZone) / maxV) * pw / 2 + 24, left + pw), y: 20)

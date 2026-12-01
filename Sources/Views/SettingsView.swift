@@ -7,13 +7,13 @@ enum Pane: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .pointer: return "Pointer"
-        case .dragging: return "Dragging"
-        case .edge: return "Edge Motion"
-        case .gestures: return "Gestures"
-        case .brightness: return "Brightness"
-        case .keyboard: return "Keyboard"
-        case .about: return "About"
+        case .pointer: return String(localized: "Pointer")
+        case .dragging: return String(localized: "Dragging")
+        case .edge: return String(localized: "Edge Motion")
+        case .gestures: return String(localized: "Gestures")
+        case .brightness: return String(localized: "Brightness")
+        case .keyboard: return String(localized: "Keyboard")
+        case .about: return String(localized: "About")
         }
     }
     var icon: String {
@@ -107,7 +107,7 @@ struct PointerPane: View {
                             help: "Finger speeds under this get the precision treatment.")
                 ValueSlider(title: "Acceleration starts at", value: $s.threshold, range: 30...300, step: 5, format: "%.0f mm/s")
                 ValueSlider(title: "Acceleration strength", value: $s.incline, range: 0...0.012, step: 0.0005, format: "%.4f")
-                ValueSlider(title: "Acceleration limit", value: $s.capMul, range: 1...6, step: 0.25, format: "%.2f× start",
+                ValueSlider(title: "Acceleration limit", value: $s.capMul, range: 1...6, step: 0.25, format: String(localized: "%.2f× start"),
                             help: "Above this speed the pointer stops accelerating further.")
             }
             .disabled(!s.pointerTakeover)
@@ -283,7 +283,7 @@ struct MappingRow: View {
             switch m.action {
             case .openApp:
                 HStack {
-                    Text(m.param.isEmpty ? "No app chosen" : (m.param as NSString).lastPathComponent)
+                    Text(m.param.isEmpty ? String(localized: "No app chosen") : (m.param as NSString).lastPathComponent)
                         .foregroundStyle(.secondary)
                     Spacer()
                     Button("Choose…") { chooseApp() }
@@ -310,7 +310,7 @@ struct MappingRow: View {
         Button {
             if isRec { s.cancelRecording() } else { s.startRecording(m.id, target: target) }
         } label: {
-            Text(isRec ? "Press a key…" : KeyNames.combo(code, mods))
+            Text(isRec ? String(localized: "Press a key…") : KeyNames.combo(code, mods))
                 .monospaced()
                 .frame(minWidth: 110)
         }
@@ -330,6 +330,8 @@ struct MappingRow: View {
 
 struct AboutPane: View {
     @EnvironmentObject var s: AppState
+    @State private var showRestartPrompt = false
+    @State private var showRelaunchFailed = false
     var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–" }
     var body: some View {
         Form {
@@ -341,18 +343,21 @@ struct AboutPane: View {
                         .frame(width: 64, height: 64)
                         .background(Color.blue.gradient, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Smooth Touch").font(.title2.weight(.semibold))
-                        Text("Version \(version)").foregroundStyle(.secondary)
+                        Text(verbatim: "Smooth Touch").font(.title2.weight(.semibold))
+                        Text(String(format: String(localized: "Version %@"), version)).foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 4)
             }
             Section("Status") {
-                LabeledContent("Accessibility", value: s.trusted ? "Allowed" : "Not allowed")
+                LabeledContent("Accessibility", value: s.trusted ? String(localized: "Allowed") : String(localized: "Not allowed"))
                 LabeledContent("Trackpads found", value: "\(max(0, s.devices))")
                 LabeledContent("Trackpad size", value: padSize)
-                LabeledContent("Brightness control", value: s.brightnessAvailable ? "Available" : "Not available")
+                LabeledContent("Brightness control", value: s.brightnessAvailable ? String(localized: "Available") : String(localized: "Not available"))
                 Toggle("Open at login", isOn: Binding(get: { s.launchAtLogin }, set: { s.setLaunchAtLogin($0) }))
+                Picker("Language", selection: languageBinding) {
+                    ForEach(AppLanguage.allCases) { l in Text(verbatim: l.displayName).tag(l) }
+                }
             }
             Section {
                 Link("Project on GitHub", destination: URL(string: "https://github.com/Fly-Playgroud/smooth-touch")!)
@@ -360,6 +365,20 @@ struct AboutPane: View {
             }
         }
         .formStyle(.grouped)
+        .alert("Restart Smooth Touch to apply the new language.", isPresented: $showRestartPrompt) {
+            Button("Restart Now") {
+                do { try s.relaunch() } catch { showRelaunchFailed = true }
+            }
+            Button("Later", role: .cancel) {}
+        }
+        .alert("Couldn't restart automatically. Quit and reopen Smooth Touch to apply the new language.", isPresented: $showRelaunchFailed) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    /// 语言 Picker 的绑定：偏好确实变化时才提示重启。
+    private var languageBinding: Binding<AppLanguage> {
+        Binding(get: { s.language }, set: { if s.setLanguage($0) { showRestartPrompt = true } })
     }
     var padSize: String {
         var w: Float = 0, h: Float = 0

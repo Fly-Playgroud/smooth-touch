@@ -30,7 +30,7 @@ Smooth Touch 目前所有界面文案都是硬编码的英文。首要目标是�
 - 默认（跟随系统）：由 macOS 根据系统首选语言列表，在 App 声明支持的语言 `en`、`zh-Hans` 中选择；匹配不上就回退到开发语言 `en`。
 - 手动选择 English 或简体中文：写入本 App 域下的 `AppleLanguages`，值为 `["en"]` 或 `["zh-Hans"]`；选回"跟随系统"就删除这个键。
 - 切换后弹出提示"重启 Smooth Touch 后生效"，并提供"立即重启"按钮（重新打开自身后退出）。不要求热切换。
-- 用户在 系统设置 → 通用 → 语言与地区 → 应用程序 里为本 App 单独指定的语言，同样写在本 App 域的 `AppleLanguages`，所以 App 内的 Picker 要能正确显示这个值；值不是 `en` 或 `zh-Hans` 时，显示为"跟随系统"。
+- 用户在 系统设置 → 通用 → 语言与地区 → 应用程序 里为本 App 单独指定的语言，同样写在本 App 域的 `AppleLanguages`，所以 App 内的 Picker 要能正确显示这个值：按系统的本地化匹配规则，把存储值映射到界面实际使用的语言（例如 `zh-Hans-CN` 显示为简体中文；`ja` 这类不支持的语言会回退到开发语言，显示为 English），这样用户随时能选回"跟随系统"来删除这个键。
 
 ### 文案规范
 - 中文用语遵循 macOS 简体中文界面的习惯：Trackpad → 触控板，Pointer → 指针，Accessibility → 辅助功能，Mission Control → 调度中心，Spotlight 保留原词，Quick Look → 快速查看，Look Up → 查询。
@@ -54,7 +54,10 @@ Smooth Touch 目前所有界面文案都是硬编码的英文。首要目标是�
 plutil -lint Resources/en.lproj/Localizable.strings Resources/zh-Hans.lproj/Localizable.strings
 
 # 校验键完整性：两种语言的键集合一致，且源码中的本地化键都能在 .strings 中找到
-./scripts/check-localization.sh
+swift scripts/check-localization.swift
+
+# 源码中新增或修改英文文案后，重新生成英文 strings（键即英文原文）
+swift scripts/check-localization.swift --emit-en
 
 # 用指定语言启动做手动验证（不改动持久设置）
 build/SmoothTouch.app/Contents/MacOS/SmoothTouch -AppleLanguages '(zh-Hans)'
@@ -70,7 +73,7 @@ Resources/
   zh-Hans.lproj/Localizable.strings → 简体中文
 Sources/App/                      → 模型里的标题改为本地化返回；新增语言偏好的读写
 Sources/Views/                    → 文案改为可本地化写法；"关于"面板新增语言 Picker
-scripts/check-localization.sh     → 键完整性校验
+scripts/check-localization.swift  → 键提取与完整性校验
 build.sh                          → 拷贝 .lproj 到 Contents/Resources
 docs/specs/                       → 规格说明
 ```
@@ -80,6 +83,8 @@ docs/specs/                       → 规格说明
 - 键直接用英文原文（与现有文案一致），方便对照，也避免改动大量调用点。
 - 新增和修改的注释用中文。已有的英文注释不做翻译，只在修改到的地方按需调整。
 - 有限选项用 `enum`。
+
+下面的示例只演示写法，不是完整接口。
 
 ```swift
 /// App 界面语言偏好。
@@ -110,17 +115,18 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 ## Testing Strategy
 
 - 项目没有测试框架，也没有 SwiftPM 测试目标。本次不引入测试框架，靠脚本校验加手动验证。
-- **自动校验**（`scripts/check-localization.sh`，作为提交前检查）：
+- **自动校验**（`swift scripts/check-localization.swift`，作为提交前检查）：
   - `plutil -lint` 两个 `.strings` 文件
   - `en` 和 `zh-Hans` 的键集合完全一致
-  - 用 `genstrings` 从源码中提取 `String(localized:)` / `NSLocalizedString` 的键，以及 SwiftUI 字面量的键，确认全部存在于 `.strings` 中
+  - 从源码中提取 SwiftUI 控件的字符串字面量、`LocalizedStringKey` 具名参数和 `String(localized:)` 的键，确认全部存在于 `.strings` 中，并且 `.strings` 里没有源码已经不用的键。Command Line Tools 里的 `genstrings` 必须装 Xcode 才能用，所以由脚本用正则自己提取
+  - 本地化文案里不能用插值（插值生成的占位符类型没法可靠推断），要改成 `String(format: String(localized: "…%@…"), x)`
   - 同一个键在两种语言中的格式占位符（`%@`、`%lld`、`%.0f` 等）数量和类型一致
-- **手动验证**：分别用 `-AppleLanguages '(zh-Hans)'` 和 `'(en)'` 启动，逐个面板检查（见 Success Criteria）。
+- **手动验证**：分别用 `-AppleLanguages '(zh-Hans)'` 和 `'(en)'` 启动，逐个面板检查（见 Success Criteria）。命令行参数只对这一次启动生效，不会写入偏好域，所以这时"关于"面板里的语言 Picker 仍然显示已保存的偏好，这是正常现象，不是 bug。
 
 ## Boundaries
 
 - **Always**
-  - 每次改动后运行 `./build.sh` 和 `scripts/check-localization.sh`，都通过了才能汇报完成
+  - 每次改动后运行 `./build.sh` 和 `swift scripts/check-localization.swift`，都通过了才能汇报完成
   - 新增界面文案必须同时补上 `en` 和 `zh-Hans` 两份翻译
   - 改动到的源文件顶部保留或补上修改声明
 - **Ask first**
@@ -135,7 +141,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 ## Success Criteria
 
 1. `./build.sh` 构建成功，`.app` 的 `Contents/Resources` 下有 `en.lproj` 和 `zh-Hans.lproj`。
-2. `scripts/check-localization.sh` 通过：键集合一致、没有缺失的键、占位符一致。
+2. `swift scripts/check-localization.swift` 通过：键集合一致、没有缺失的键、占位符一致。
 3. 用 `zh-Hans` 启动：菜单栏面板和设置窗口的 7 个面板里，**没有残留英文界面文案**。允许保留英文的：Smooth Touch、Spotlight、Siri、macOS、libinput、Linux 这类专有名词，键名 F1–F20 和单位。
 4. 用 `en` 启动：界面与改动前的英文界面一致，没有出现键名或缺失翻译。
 5. App 内语言 Picker：

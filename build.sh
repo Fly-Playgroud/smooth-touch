@@ -25,6 +25,8 @@ for arch in $ARCHS; do
 done
 lipo -create $BINS -output "$APP/Contents/MacOS/SmoothTouch"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+mkdir -p "$APP/Contents/Resources"
+cp -R Resources/*.lproj "$APP/Contents/Resources/"
 codesign -s - -f --deep "$APP"
 echo "built: $APP ($ARCHS)"
 
