@@ -1,30 +1,109 @@
 # 本文件已被 Smooth Touch 修改。
+#
+# push 到 main / PR / 手动触发：构建并校验，产物作为 artifact 保留。
+# 推送 vX.Y.Z 标签：以标签版本号构建 universal 包，自动创建 GitHub Release 并附上 zip 和 SHA-256。
+# 所有 Action 固定到 commit SHA，避免标签被改指向后执行未审查的代码。
 name: Build & Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # 发版不能被同一 ref 的后续运行取消，日常构建只保留最新一次
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
 
 jobs:
   build:
     runs-on: macos-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 后续步骤会执行 PR 中的代码，不在 .git/config 中留下 token
+          persist-credentials: false
+
+      - name: Resolve version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
+          fi
+          # 版本号会进入文件名和 artifact 名，同时防止换行等字符注入 GITHUB_OUTPUT
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like X.Y.Z (got '$version' from $GITHUB_REF)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check localization
+        run: swift scripts/check-localization.swift
+
       - name: Build universal app
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          APP_BUILD: ${{ github.run_number }}
         run: ./build.sh --universal
-      - name: Zip
-        run: cd build && ditto -c -k --keepParent SmoothTouch.app SmoothTouch.zip
-      - uses: actions/upload-artifact@v4
+
+      - name: Package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cd build
+          zip="SmoothTouch-$VERSION.zip"
+          ditto -c -k --keepParent SmoothTouch.app "$zip"
+          shasum -a 256 "$zip" > "$zip.sha256"
+          cat "$zip.sha256"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: SmoothTouch
-          path: build/SmoothTouch.zip
-      - name: Attach to GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+          name: SmoothTouch-${{ steps.version.outputs.version }}
+          path: build/SmoothTouch-*.zip*
+          if-no-files-found: error
+          retention-days: 14
+          # 内容已是 zip，再压缩没有收益
+          compression-level: 0
+
+  release:
+    needs: build
+    # 只在真正推送标签时发版；手动触发选中已有标签不会覆盖已发布的资产
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # 只有发版 job 拿写权限，PR 和日常构建保持只读
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          files: build/SmoothTouch.zip
+          name: SmoothTouch-${{ needs.build.outputs.version }}
+          path: dist
+
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          files: dist/SmoothTouch-*.zip*
+          fail_on_unmatched_files: true
           generate_release_notes: true
+          body: |
+            ## Install / 安装
+
+            1. Download `SmoothTouch-${{ needs.build.outputs.version }}.zip`, unzip it and move **SmoothTouch.app** to `/Applications`.
+               下载 zip，解压后把 **SmoothTouch.app** 拖到「应用程序」。
+            2. The app is not notarized, so macOS blocks the first launch. Open System Settings → Privacy & Security and click **Open Anyway** at the bottom, or run:
+               App 未经公证，首次打开会被拦截。请到「系统设置 → 隐私与安全性」底部点「仍要打开」，或运行：
+               ```
+               xattr -dr com.apple.quarantine /Applications/SmoothTouch.app
+               ```
+            3. Allow **SmoothTouch** in System Settings → Privacy & Security → Accessibility. After upgrading, turn it off and on again there.
+               在「系统设置 → 隐私与安全性 → 辅助功能」中允许 **SmoothTouch**。升级后需要在这里关闭再重新打开一次。
+
+            Verify the download / 校验下载：`shasum -a 256 -c SmoothTouch-${{ needs.build.outputs.version }}.zip.sha256`

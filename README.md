@@ -18,6 +18,20 @@ When your finger reaches the edge of the trackpad mid-drag, the pointer keeps mo
 - Xcode Command Line Tools (to build)
 - Accessibility permission (to read pointer events and move the pointer)
 
+## Download
+
+Grab the latest `SmoothTouch-<version>.zip` from [Releases](https://github.com/Fly-Playgroud/smooth-touch/releases). The release notes explain how to open the un-notarized app and verify the SHA-256 checksum.
+
+## Release
+
+Push a `vX.Y.Z` tag. GitHub Actions builds a universal app with that version, then publishes the zip and its checksum as a GitHub Release. Every push to `main` and every pull request also gets built and localization-checked.
+
+The tag is the source of truth for release versions. The version in `Resources/Info.plist` is only used for local and non-release CI builds, so bump it after a release to keep those in step.
+
+```bash
+git tag v1.1.0 && git push origin v1.1.0
+```
+
 ## Build & install
 
 ```bash

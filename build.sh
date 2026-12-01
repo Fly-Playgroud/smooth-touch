@@ -4,6 +4,9 @@
 #   ./build.sh              build for this Mac's architecture  -> build/SmoothTouch.app
 #   ./build.sh --universal  build for Intel + Apple silicon
 #   ./build.sh --install    build and copy to /Applications, then open it
+# 可选环境变量：
+#   APP_VERSION  覆盖包内 CFBundleShortVersionString，例如 1.2.0
+#   APP_BUILD    覆盖包内 CFBundleVersion，例如 CI 运行序号
 set -e
 cd "${0:A:h}"
 UNIVERSAL=0; INSTALL=0
@@ -24,7 +27,11 @@ for arch in $ARCHS; do
   BINS+=($OUT/obj/SmoothTouch-$arch)
 done
 lipo -create $BINS -output "$APP/Contents/MacOS/SmoothTouch"
-cp Resources/Info.plist "$APP/Contents/Info.plist"
+PLIST="$APP/Contents/Info.plist"
+cp Resources/Info.plist "$PLIST"
+# 版本号必须在签名前写入，签名后再改 Info.plist 会使签名失效
+if [ -n "$APP_VERSION" ]; then plutil -replace CFBundleShortVersionString -string "$APP_VERSION" "$PLIST"; fi
+if [ -n "$APP_BUILD" ]; then plutil -replace CFBundleVersion -string "$APP_BUILD" "$PLIST"; fi
 mkdir -p "$APP/Contents/Resources"
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
 codesign -s - -f --deep "$APP"
