@@ -26,13 +26,13 @@ When your finger reaches the edge of the trackpad mid-drag, the pointer keeps mo
 ./build.sh --install   # build, copy to /Applications and launch
 ```
 
-On first launch, allow **Smooth Touch** in System Settings → Privacy & Security → Accessibility. The app is ad-hoc signed, so after rebuilding you may need to toggle the permission off and on again.
+On first launch, allow **SmoothTouch** in System Settings → Privacy & Security → Accessibility. The app is ad-hoc signed, so after rebuilding you may need to toggle the permission off and on again.
 
 ## Recommended settings for edge motion
 
 - Settings → Edge Motion: turn on **Only while dragging**.
 - Turn off **Smooth Touch moves the pointer** (on by default) if you prefer macOS's own pointer feel and Tracking speed. Edge motion keeps working without it.
-- Set the 3-finger tap action to **Do nothing** if you use three-finger drag and get accidental Look Up.
+- Settings → Gestures: set **Tap with three fingers** to **Do nothing** if you use three-finger drag and get accidental Quick Look / Look Up.
 
 ## Notes
 
