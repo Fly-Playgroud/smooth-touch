@@ -1,0 +1,10 @@
+Smooth Touch
+Copyright 2026 Fly-Playgroud
+
+This product includes software derived from EdgeMotion
+(https://github.com/chxnathanaels/EdgeMotion), licensed under the
+Apache License, Version 2.0.
+
+The pointer acceleration curve is adapted from libinput's touchpad
+acceleration profile (https://gitlab.freedesktop.org/libinput/libinput),
+licensed under the MIT License.

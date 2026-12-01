@@ -1,0 +1,43 @@
+# Smooth Touch
+
+A macOS menu bar app that makes long drags and long text selections on the trackpad painless.
+
+When your finger reaches the edge of the trackpad mid-drag, the pointer keeps moving in that direction for as long as your finger stays in the edge band — no more lifting and re-gripping halfway through a selection.
+
+## Features
+
+- **Edge motion** — hold your finger in the edge band of the trackpad and the pointer (or the window / text selection you are dragging) keeps going. Works with click-drag, tap-drag and three-finger drag. A thumb resting on the edge to hold the click is ignored.
+- **Drag-only mode** — optionally limit edge motion to while the button is held, so normal pointing is unaffected.
+- **Adjustable** — edge band width and speed, applied instantly.
+- **Extras** — custom pointer acceleration curve, 3/4-finger tap actions, smooth brightness keys, keyboard remapping. Each can be turned off independently.
+- Lives in the menu bar, no Dock icon, can open at login.
+
+## Requirements
+
+- macOS 13 Ventura or later
+- Xcode Command Line Tools (to build)
+- Accessibility permission (to read pointer events and move the pointer)
+
+## Build & install
+
+```bash
+./build.sh             # build for this Mac -> build/SmoothTouch.app
+./build.sh --universal # Intel + Apple silicon
+./build.sh --install   # build, copy to /Applications and launch
+```
+
+On first launch, allow **Smooth Touch** in System Settings → Privacy & Security → Accessibility. The app is ad-hoc signed, so after rebuilding you may need to toggle the permission off and on again.
+
+## Recommended settings for edge motion
+
+- Settings → Edge Motion: turn on **Only while dragging**.
+- Turn off **Smooth Touch moves the pointer** (on by default) if you prefer macOS's own pointer feel and Tracking speed. Edge motion keeps working without it.
+- Set the 3-finger tap action to **Do nothing** if you use three-finger drag and get accidental Look Up.
+
+## Notes
+
+Smooth Touch reads raw touch positions through Apple's private `MultitouchSupport` framework, so a future macOS update may break it. It does not use the network and does not record touches or keystrokes.
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).

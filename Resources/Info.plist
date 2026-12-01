@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- 本文件已被 Smooth Touch 修改。 -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>io.github.fly-playgroud.SmoothTouch</string>
+	<key>CFBundleName</key><string>SmoothTouch</string>
+	<key>CFBundleDisplayName</key><string>Smooth Touch</string>
+	<key>CFBundleExecutable</key><string>SmoothTouch</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>1.0.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>13.0</string>
+	<key>LSUIElement</key><true/>
+	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+</dict>
+</plist>
